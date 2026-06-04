@@ -1,0 +1,942 @@
+/* Shared styles — industrial, instrument-grade, dark (spec §5.1, §5.2).
+   IBM Plex Mono throughout. No rounded corners > 2px, no shadows except the
+   single LED glow, no gradients on backgrounds. */
+
+:root {
+  /* Surfaces */
+  --bg:          #0a0a0a;
+  --surface:     #141414;
+  --surface-2:   #1c1c1c;
+  --border:      #2a2a2a;
+  --border-lit:  #3a3a3a;
+
+  /* Type */
+  --text:        #ededed;
+  --text-dim:    #8a8a8a;
+  --text-faint:  #4a4a4a;
+
+  /* Accent — amber, slightly warm. Single accent. */
+  --led:         #ffb000;
+  --led-dim:     #4a3300;
+  --led-glow:    #ffb00033;
+
+  /* Sparing semantics */
+  --ok:          #4ade80;
+  --err:         #ef4444;
+
+  /* Spacing — 4px base */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+  --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-weight: 400;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- Header ---------------------------------------------------------------- */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s3) var(--s5);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.app-header .brand {
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 14px;
+  color: var(--text);
+}
+.app-header .brand .sep { color: var(--text-faint); margin: 0 var(--s2); }
+
+.hdr-right {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.hdr-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: var(--s2) var(--s4);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.hdr-btn:hover { border-color: var(--border-lit); color: var(--text); }
+.hdr-btn.active {
+  color: var(--led);
+  border-color: var(--led);
+  background: var(--surface);
+}
+
+.conn {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.conn .dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--err);
+}
+.conn.connected .dot { background: var(--ok); }
+
+/* --- Buttons (shared) ------------------------------------------------------ */
+
+button {
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 1px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+}
+button:hover { border-color: var(--border-lit); }
+button:focus-visible { outline: 1px solid var(--led); outline-offset: 1px; }
+
+/* --- Toast ----------------------------------------------------------------- */
+
+.toast {
+  position: fixed;
+  bottom: var(--s5);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--s3) var(--s5);
+  background: var(--surface-2);
+  border: 1px solid var(--border-lit);
+  border-radius: 1px;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+  z-index: 50;
+}
+.toast.show { opacity: 1; }
+.toast.ok  { border-color: var(--ok); color: var(--ok); }
+.toast.err { border-color: var(--err); color: var(--err); }
+
+/* ===========================================================================
+   PERFORMANCE VIEW (/)  — spec §5.3
+   =========================================================================== */
+
+.perf {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  -webkit-touch-callout: none;   /* no long-press share/download/print menu */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.perf-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--s5);
+  gap: var(--s5);
+  min-height: 0;
+}
+
+/* Setup blocks (Song 1 / Song 2 / Free Board) — lit-tile selector */
+.setup-tabs {
+  display: flex;
+  gap: var(--s3);
+  align-items: stretch;
+}
+.setup-tab {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: var(--s3) var(--s5);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+.setup-tab:hover { border-color: var(--border-lit); color: var(--text); }
+.setup-tab.active {
+  color: var(--led);
+  border-color: var(--led);
+  background: var(--surface-2);
+}
+
+/* Patch button row */
+.patch-row {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s4);
+  min-height: 0;
+}
+
+.patch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  min-height: 180px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: var(--s4);
+  text-align: center;
+  transition: border-color 140ms ease, background 140ms ease;
+  touch-action: none;        /* let press-and-hold drag work on touch */
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+/* Drag-to-reorder states */
+.patch.dragging {
+  z-index: 10;
+  border-color: var(--led);
+  box-shadow: 0 0 0 1px var(--led), 0 0 18px var(--led-glow);
+  opacity: 0.92;
+  transform: scale(1.04);    /* immediate "lift" the moment hold fires */
+  transition: none;          /* then follow the finger without lag */
+}
+/* Neighbors slide to open a gap during a drag (live reorder preview). */
+.patch-row.reordering .patch:not(.dragging) {
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+body.dragging-patch { cursor: grabbing; }
+.patch:hover { border-color: var(--border-lit); }
+.patch.active {
+  border-color: var(--led);
+  background: var(--surface-2);
+}
+
+.patch .name {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.patch.active .name { color: var(--led); }
+.patch .plugin {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.patch .pc {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+}
+
+/* LED row + switch labels under buttons */
+.led-row, .switch-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s4);
+}
+.led-cell { display: flex; justify-content: center; }
+.led {
+  width: 40%;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--led-dim);
+}
+.led.lit {
+  background: var(--led);
+  box-shadow: 0 0 12px var(--led-glow);
+}
+.switch-cell {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  color: var(--text-faint);
+}
+
+/* Long-press function blocks under each patch */
+.hold-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s4);
+}
+.hold-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--s2) var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--surface);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.hold-cell.empty { border-color: transparent; background: transparent; }
+.hold-tag {
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.hold-fn {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.hold-state {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
+}
+/* Wah engaged */
+.hold-cell.on { border-color: var(--led); background: var(--surface-2); }
+.hold-cell.on .hold-fn,
+.hold-cell.on .hold-state { color: var(--led); }
+
+/* Metronome: header button + BPM readout + divider */
+.metro-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s2);
+  min-width: 34px;
+}
+.metro-icon { width: 18px; height: 18px; display: block; }
+.hdr-bpm {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--led);
+  letter-spacing: 0.04em;
+}
+.hdr-bpm small { font-size: 9px; font-weight: 400; letter-spacing: 0.16em; color: var(--text-faint); }
+.hdr-div {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px var(--s2);
+  background: var(--border);
+}
+
+/* Metronome modal */
+.metro-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 120;
+}
+.metro-overlay.show { display: flex; }
+.metro-modal {
+  background: var(--surface);
+  border: 1px solid var(--border-lit);
+  border-radius: 4px;
+  padding: var(--s5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s4);
+  min-width: 320px;
+  box-shadow: 0 16px 60px rgba(0, 0, 0, 0.5);
+}
+.metro-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.metro-title {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.metro-close {
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 var(--s2);
+}
+.metro-close:hover { color: var(--text); }
+.metro-adjust {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s4);
+}
+
+/* Click controls (used inside the metronome modal) */
+.click-toggle,
+.click-adj,
+.click-tap {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-family: inherit;
+  letter-spacing: 0.1em;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.click-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--s2) var(--s5);
+  min-width: 92px;
+}
+.click-toggle .ct-label { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; }
+.click-toggle .ct-state { font-size: 10px; font-weight: 600; color: var(--text-faint); }
+.click-toggle.on { border-color: var(--led); background: var(--surface); color: var(--led); }
+.click-toggle.on .ct-state { color: var(--led); }
+.click-bpm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  padding: var(--s2) var(--s4);
+}
+.click-bpm .cb-num { font-size: 34px; font-weight: 700; line-height: 1; color: var(--led); cursor: pointer; }
+.click-bpm .cb-unit { font-size: 10px; letter-spacing: 0.18em; color: var(--text-faint); }
+.cb-input {
+  display: none;
+  width: 92px;
+  background: var(--surface);
+  border: 1px solid var(--led);
+  border-radius: 2px;
+  color: var(--led);
+  font-family: inherit;
+  font-size: 30px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.1;
+  padding: 0;
+  -moz-appearance: textfield;
+}
+.cb-input::-webkit-outer-spin-button,
+.cb-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.click-adj {
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1;
+  min-width: 56px;
+  padding: 0 var(--s3);
+}
+.click-tap {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  min-width: 96px;
+  padding: var(--s2) var(--s5);
+}
+.click-adj:active,
+.click-tap:active { border-color: var(--led); color: var(--led); }
+
+/* Status strip */
+.status-strip {
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  padding: var(--s4) var(--s5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.status-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  font-size: 15px;
+}
+.status-line .label {
+  width: 80px;
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.status-line .arrow { color: var(--led); }
+.status-line .value {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Touch targets ≥ 60px on tablet (spec §5.3 / G) — handled by min-heights. */
+
+/* ===========================================================================
+   TUNER OVERLAY (performance view)
+   =========================================================================== */
+.tuner-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s5);
+  z-index: 100;
+}
+.tuner-overlay.show { display: flex; }
+.tuner-label {
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.tuner-note {
+  font-size: 180px;
+  font-weight: 700;
+  line-height: 0.9;
+  color: var(--led);
+  letter-spacing: 0.02em;
+}
+.tuner-overlay.intune .tuner-note { color: var(--ok); }
+.tuner-strip {
+  position: relative;
+  width: min(70vw, 640px);
+  height: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 1px;
+}
+.tuner-center {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 1px;
+  height: 22px;
+  background: var(--text-faint);
+  transform: translateX(-50%);
+}
+.tuner-needle {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 4px;
+  height: 20px;
+  background: var(--led);
+  transform: translateX(-50%);
+  transition: left 60ms linear;
+  box-shadow: 0 0 12px var(--led-glow);
+}
+.tuner-overlay.intune .tuner-needle { background: var(--ok); box-shadow: 0 0 14px #4ade8055; }
+.tuner-cents {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.tuner-hint {
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* ===========================================================================
+   STOMP MODE OVERLAY (performance view)
+   =========================================================================== */
+.stomp-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s6);
+  z-index: 100;
+  padding: var(--s5);
+}
+.stomp-overlay.show { display: flex; }
+.stomp-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s4);
+}
+.stomp-label {
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.stomp-patch {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--led);
+}
+.stomp-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s4);
+  width: min(92vw, 1000px);
+}
+/* Block cells are built into this wrapper but should sit in the row's grid as
+   if they were direct children (S1 + three blocks = the four columns). */
+.stomp-blocks { display: contents; }
+.stomp-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  min-height: 200px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: var(--s4);
+}
+.stomp-cell .sc-name {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.stomp-cell .sc-val { font-size: 52px; font-weight: 700; color: var(--led); line-height: 1; }
+.stomp-cell .sc-unit { font-size: 12px; color: var(--text-faint); letter-spacing: 0.1em; }
+.stomp-cell .sc-sw {
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  color: var(--text-faint);
+}
+.stomp-cell .sc-led {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--led-dim);
+  border: 1px solid var(--border);
+}
+.stomp-cell.block.on { border-color: var(--led); background: var(--surface-2); }
+.stomp-cell.block.on .sc-name { color: var(--led); }
+.stomp-cell.block.on .sc-led {
+  background: var(--led);
+  border-color: var(--led);
+  box-shadow: 0 0 18px var(--led-glow);
+}
+.stomp-hint {
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* ===========================================================================
+   CONFIG VIEW (/config)  — spec §5.4
+   =========================================================================== */
+
+.config-main {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: var(--s6) var(--s5) var(--s8);
+}
+
+.config-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s4);
+}
+.config-section-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.btn-accent {
+  padding: var(--s2) var(--s4);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.btn-accent.primary {
+  background: var(--surface-2);
+  border-color: var(--led-dim);
+  color: var(--led);
+}
+.btn-accent.primary:disabled {
+  color: var(--text-faint);
+  border-color: var(--border);
+  cursor: default;
+}
+.btn-accent.primary:not(:disabled):hover { border-color: var(--led); }
+
+.setup-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: var(--s4) var(--s5);
+  margin-bottom: var(--s4);
+}
+.setup-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--s3);
+  margin-bottom: var(--s3);
+}
+.setup-card-head .setup-name {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  flex: 1;
+}
+.setup-card-head .icon-btn {
+  padding: var(--s1) var(--s2);
+  font-size: 12px;
+  background: none;
+  border: 1px solid var(--border);
+}
+
+.patch-edit-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 160px 120px;
+  gap: var(--s3);
+  align-items: center;
+  padding: var(--s2) 0;
+}
+.patch-edit-row .switch-tag {
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  color: var(--text-faint);
+}
+
+/* Form inputs — dark, hard-edged, mono, amber focus (spec §5.4) */
+input[type="text"], input[type="number"], select {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 1px;
+  padding: var(--s2) var(--s3);
+  width: 100%;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--led);
+}
+.pc-field { display: flex; align-items: center; gap: var(--s2); }
+.pc-field .pc-tag {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.unsaved-note {
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: var(--led);
+  min-height: 16px;
+}
+
+/* Preset Library + builder rows */
+.lib-hint {
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  color: var(--text-dim);
+  margin: 0 0 var(--s4) 0;
+}
+.lib-hint strong { color: var(--text); font-weight: 500; }
+
+.lib-row {
+  display: grid;
+  grid-template-columns: 1fr 120px 32px;
+  gap: var(--s3);
+  align-items: center;
+  padding: var(--s2) 0;
+}
+
+/* Builder patch row: S# | name | plugin | preset-from-library | PC | move */
+.patch-edit-row.builder {
+  grid-template-columns: 32px 1fr 150px 1.4fr 64px 92px auto;
+}
+/* Per-patch wah default toggle (config builder). */
+.wah-toggle {
+  padding: var(--s1) var(--s2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  background: none;
+  color: var(--text-faint);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wah-toggle.on {
+  color: var(--led);
+  border-color: var(--led);
+  box-shadow: 0 0 10px var(--led-glow);
+}
+.pc-readout {
+  text-align: right;
+  color: var(--led);
+  letter-spacing: 0.04em;
+}
+.patch-moves {
+  display: flex;
+  gap: var(--s1);
+}
+.patch-moves .icon-btn {
+  padding: var(--s1) var(--s2);
+  line-height: 1;
+}
+.patch-moves .icon-btn:disabled {
+  color: var(--text-faint);
+  border-color: var(--border);
+  cursor: default;
+}
+
+/* --- Loop Mode overlay ----------------------------------------------------- */
+.loop-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s5);
+  z-index: 110;
+}
+.loop-overlay.show { display: flex; }
+.loop-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+}
+.loop-label {
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.loop-sync {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  padding: var(--s2) var(--s4);
+  cursor: pointer;
+}
+.loop-sync.on { color: var(--led); border-color: var(--led); }
+
+/* Colour-coded status ring */
+.loop-ring {
+  width: min(46vw, 300px);
+  height: min(46vw, 300px);
+  border-radius: 50%;
+  border: 6px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.loop-state {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+.loop-ring.rec     { border-color: var(--err); box-shadow: 0 0 50px var(--err); animation: looppulse 1s infinite; }
+.loop-ring.rec     .loop-state { color: var(--err); }
+.loop-ring.dub     { border-color: var(--led); box-shadow: 0 0 50px var(--led-glow); }
+.loop-ring.dub     .loop-state { color: var(--led); }
+.loop-ring.play    { border-color: var(--ok);  box-shadow: 0 0 50px #4ade8033; }
+.loop-ring.play    .loop-state { color: var(--ok); }
+.loop-ring.stopped { border-color: var(--border-lit); }
+.loop-ring.stopped .loop-state { color: var(--text-dim); }
+.loop-ring.empty   { border-color: var(--border); }
+@keyframes looppulse { 0%,100% { box-shadow: 0 0 40px var(--err); } 50% { box-shadow: 0 0 14px var(--err); } }
+
+.loop-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s4);
+  width: min(92vw, 920px);
+}
+.loop-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 120px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-family: inherit;
+}
+.loop-cell .lc-name { font-size: 16px; font-weight: 700; letter-spacing: 0.08em; }
+.loop-cell .lc-sw { font-size: 12px; font-weight: 300; letter-spacing: 0.18em; color: var(--text-faint); }
+.loop-cell:active { border-color: var(--led); color: var(--led); }
+.loop-cell.on { border-color: var(--led); color: var(--led); }
+.loop-hint {
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  color: var(--text-faint);
+}

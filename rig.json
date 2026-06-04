@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "active_setup_id": "song1",
+  "active_patch_index": 0,
+  "setups": [
+    {
+      "id": "song1",
+      "name": "Woh lamhe",
+      "patches": [
+        {
+          "name": "Clean",
+          "plugin": "petrucci",
+          "preset_pc": 3,
+          "preset": "lamhe clean",
+          "wah": false
+        },
+        {
+          "name": "Clean Shimmer",
+          "plugin": "petrucci",
+          "preset_pc": 4,
+          "preset": "lamhe shimmer",
+          "wah": false
+        },
+        {
+          "name": "Solo",
+          "plugin": "petrucci",
+          "preset_pc": 5,
+          "preset": "lamhe solo",
+          "wah": false
+        },
+        {
+          "name": "Outro Drive",
+          "plugin": "mayer",
+          "preset_pc": 3,
+          "preset": "lamhe outro",
+          "wah": false
+        }
+      ]
+    },
+    {
+      "id": "song2",
+      "name": "Bulleya",
+      "patches": [
+        {
+          "name": "Clean",
+          "plugin": "petrucci",
+          "preset_pc": 3,
+          "wah": false
+        },
+        {
+          "name": "Clean Shimmer",
+          "plugin": "petrucci",
+          "preset_pc": 4,
+          "wah": false
+        },
+        {
+          "name": "Fat rhy",
+          "plugin": "petrucci",
+          "preset_pc": 6,
+          "preset": "kmph rhy",
+          "wah": false
+        },
+        {
+          "name": "Acoustic",
+          "plugin": "petrucci",
+          "preset_pc": 2,
+          "preset": "Tight Rock Crunch",
+          "wah": false
+        }
+      ]
+    },
+    {
+      "id": "freeboard",
+      "name": "Blues Board A",
+      "patches": [
+        {
+          "name": "Acoustic",
+          "plugin": "petrucci",
+          "preset_pc": 2,
+          "preset": "acoustic A",
+          "wah": false
+        },
+        {
+          "name": "Clean",
+          "plugin": "mayer",
+          "preset_pc": 1,
+          "wah": false
+        },
+        {
+          "name": "Cream",
+          "plugin": "mayer",
+          "preset_pc": 0,
+          "wah": false
+        },
+        {
+          "name": "Crunch",
+          "plugin": "mayer",
+          "preset_pc": 2,
+          "preset": "Tight Rock Crunch",
+          "wah": false
+        }
+      ]
+    },
+    {
+      "id": "setup4",
+      "name": "Pull Me Under",
+      "patches": [
+        {
+          "name": "Clean",
+          "plugin": "petrucci",
+          "preset_pc": 7,
+          "preset": "Pull Me Under",
+          "wah": false
+        },
+        {
+          "name": "Rhy wide",
+          "plugin": "petrucci",
+          "preset_pc": 8,
+          "preset": "As I Am",
+          "wah": false
+        },
+        {
+          "name": "Rhy B",
+          "plugin": "petrucci",
+          "preset_pc": 9,
+          "preset": "The Mirror",
+          "wah": false
+        },
+        {
+          "name": "Lead",
+          "plugin": "petrucci",
+          "preset_pc": 1,
+          "preset": "Leading Star",
+          "wah": false
+        }
+      ]
+    },
+    {
+      "id": "setup5",
+      "name": "Plini ESunrise",
+      "patches": [
+        {
+          "name": "ES intro",
+          "plugin": "plini",
+          "preset_pc": 0,
+          "wah": false
+        },
+        {
+          "name": "ES Lead",
+          "plugin": "plini",
+          "preset_pc": 1,
+          "wah": false,
+          "preset": "Electric Sunrise - Lead"
+        },
+        {
+          "name": "ES Riff",
+          "plugin": "plini",
+          "preset_pc": 2,
+          "wah": false,
+          "preset": "Electric Sunrise - Riff"
+        },
+        {
+          "name": "ES Solo",
+          "plugin": "plini",
+          "preset_pc": 3,
+          "wah": false,
+          "preset": "Electric Sunrise - Solo"
+        }
+      ]
+    },
+    {
+      "id": "setup6",
+      "name": "Plini SelForest",
+      "patches": [
+        {
+          "name": "SF Intro Lead",
+          "plugin": "plini",
+          "preset_pc": 6,
+          "wah": false,
+          "preset": "Selenium Forest - Intro Lead"
+        },
+        {
+          "name": "SF Big Lead",
+          "plugin": "plini",
+          "preset_pc": 4,
+          "wah": false,
+          "preset": "Selenium Forest - Big Lead"
+        },
+        {
+          "name": "SF Clean",
+          "plugin": "plini",
+          "preset_pc": 5,
+          "wah": false,
+          "preset": "Selenium Forest - Clean"
+        },
+        {
+          "name": "SF Riff",
+          "plugin": "plini",
+          "preset_pc": 7,
+          "wah": false,
+          "preset": "Selenium Forest - Riff"
+        }
+      ]
+    },
+    {
+      "id": "setup7",
+      "name": "Fortin",
+      "patches": [
+        {
+          "name": "Redneck",
+          "plugin": "fortin",
+          "preset_pc": 0,
+          "wah": false
+        },
+        {
+          "name": "Chug KILL",
+          "plugin": "fortin",
+          "preset_pc": 2,
+          "wah": false,
+          "preset": "Ola - Standard Chuggness KILL"
+        },
+        {
+          "name": "Heavy Rhy",
+          "plugin": "fortin",
+          "preset_pc": 5,
+          "wah": false,
+          "preset": "Teemu Mantysaari - HeavyRhythm"
+        },
+        {
+          "name": "Solo?",
+          "plugin": "fortin",
+          "preset_pc": 3,
+          "wah": false,
+          "preset": "Teemu Mantysaari - Solo"
+        }
+      ]
+    }
+  ],
+  "library": {
+    "petrucci": [
+      {
+        "preset": "Classic Rhythm B",
+        "pc": 0
+      },
+      {
+        "preset": "Leading Star",
+        "pc": 1
+      },
+      {
+        "preset": "acoustic A",
+        "pc": 2
+      },
+      {
+        "preset": "lamhe clean",
+        "pc": 3
+      },
+      {
+        "preset": "lamhe shimmer",
+        "pc": 4
+      },
+      {
+        "preset": "lamhe solo",
+        "pc": 5
+      },
+      {
+        "preset": "kmph rhy",
+        "pc": 6
+      },
+      {
+        "preset": "Pull Me Under",
+        "pc": 7
+      },
+      {
+        "preset": "As I Am",
+        "pc": 8
+      },
+      {
+        "preset": "The Mirror",
+        "pc": 9
+      }
+    ],
+    "mayer": [
+      {
+        "preset": "Lead",
+        "pc": 0
+      },
+      {
+        "preset": "Gravity Clean",
+        "pc": 1
+      },
+      {
+        "preset": "Tight Rock Crunch",
+        "pc": 2
+      },
+      {
+        "preset": "lamhe outro",
+        "pc": 3
+      }
+    ],
+    "plini": [
+      {
+        "preset": "Electric Sunrise - Intro",
+        "pc": 0
+      },
+      {
+        "preset": "Electric Sunrise - Lead",
+        "pc": 1
+      },
+      {
+        "preset": "Electric Sunrise - Riff",
+        "pc": 2
+      },
+      {
+        "preset": "Electric Sunrise - Solo",
+        "pc": 3
+      },
+      {
+        "preset": "Selenium Forest - Big Lead",
+        "pc": 4
+      },
+      {
+        "preset": "Selenium Forest - Clean",
+        "pc": 5
+      },
+      {
+        "preset": "Selenium Forest - Intro Lead",
+        "pc": 6
+      },
+      {
+        "preset": "Selenium Forest - Riff",
+        "pc": 7
+      }
+    ],
+    "fortin": [
+      {
+        "preset": "redneck",
+        "pc": 0
+      },
+      {
+        "preset": "Ola - Standard Chuggness",
+        "pc": 1
+      },
+      {
+        "preset": "Ola - Standard Chuggness KILL",
+        "pc": 2
+      },
+      {
+        "preset": "Teemu Mantysaari - Solo",
+        "pc": 3
+      },
+      {
+        "preset": "Tobi Morelli - Archspire",
+        "pc": 4
+      },
+      {
+        "preset": "Teemu Mantysaari - HeavyRhythm",
+        "pc": 5
+      }
+    ]
+  }
+}

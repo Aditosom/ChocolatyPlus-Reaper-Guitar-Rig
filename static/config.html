@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rig · Config</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css?v=12">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">RIG<span class="sep">·</span>CONFIG</div>
+    <div style="display:flex; gap:var(--s4); align-items:center;">
+      <span class="unsaved-note" id="unsaved-note"></span>
+      <button class="btn-accent primary" id="save" disabled>Save</button>
+    </div>
+  </header>
+
+  <main class="config-main">
+
+    <!-- ============ PRESET LIBRARY ============ -->
+    <section>
+      <div class="config-section-head">
+        <h2>Preset Library</h2>
+        <button class="btn-accent" id="rescan">↻ Rescan plugin presets</button>
+      </div>
+      <p class="lib-hint">
+        Mirror the plugin's MIDI Mappings here: pick a preset and give it the same
+        <strong>PC #</strong> you assigned in Petrucci&nbsp;X / John&nbsp;Mayer&nbsp;X.
+        These become the building blocks for your setups below.
+      </p>
+      <div id="library"></div>
+    </section>
+
+    <!-- ============ SETUPS ============ -->
+    <section style="margin-top:var(--s7);">
+      <div class="config-section-head">
+        <h2>Setups</h2>
+        <button class="btn-accent" id="add-setup">+ Add Setup</button>
+      </div>
+      <div id="setups"></div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/js/config.js?v=12"></script>
+</body>
+</html>

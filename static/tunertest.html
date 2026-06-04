@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tuner capture test</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0a0a0a; --led:#ffb000; --ok:#4ade80; --err:#ef4444; --dim:#8a8a8a; }
+    body { background:var(--bg); color:#ededed; font-family:"IBM Plex Mono",monospace;
+           margin:0; height:100vh; display:flex; flex-direction:column; align-items:center;
+           justify-content:center; gap:18px; }
+    h1 { font-size:14px; letter-spacing:0.2em; color:var(--dim); font-weight:500; }
+    select, button { font-family:inherit; background:#141414; color:#ededed;
+           border:1px solid #2a2a2a; border-radius:2px; padding:8px 12px; font-size:13px; }
+    #note { font-size:96px; font-weight:700; line-height:1; }
+    #freq { font-size:14px; color:var(--dim); letter-spacing:0.08em; }
+    #cents { font-size:20px; font-weight:500; }
+    #bar { width:320px; height:8px; background:#1c1c1c; border:1px solid #2a2a2a; position:relative; }
+    #needle { position:absolute; top:-3px; width:3px; height:14px; background:var(--led); left:50%; transition:left 60ms linear; }
+    #status { font-size:12px; color:var(--dim); max-width:520px; text-align:center; line-height:1.6; }
+    .ok { color:var(--ok); } .err { color:var(--err); }
+    .intune #note { color:var(--ok); } .offtune #note { color:var(--led); }
+  </style>
+</head>
+<body>
+  <h1>TUNER · CAPTURE TEST</h1>
+  <div>
+    <select id="device"></select>
+    <button id="start">Start</button>
+  </div>
+  <div id="note">—</div>
+  <div id="cents">—</div>
+  <div id="bar"><div id="needle"></div></div>
+  <div id="freq">—</div>
+  <div id="status">Pick the <b>UMC1820</b> input and press Start. Play a note. If the
+    note/needle react while REAPER is running, the browser can share the interface
+    and the whole tuner can live here.</div>
+
+  <script>
+    const NOTE = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+    let ctx, analyser, stream, raf, buf;
+
+    const $ = (id) => document.getElementById(id);
+
+    async function listDevices() {
+      const devs = (await navigator.mediaDevices.enumerateDevices())
+        .filter(d => d.kind === "audioinput");
+      const sel = $("device");
+      sel.innerHTML = "";
+      devs.forEach(d => {
+        const o = document.createElement("option");
+        o.value = d.deviceId; o.textContent = d.label || `input ${d.deviceId.slice(0,6)}`;
+        sel.appendChild(o);
+      });
+    }
+
+    async function start() {
+      stop();
+      const deviceId = $("device").value;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            deviceId: deviceId ? { exact: deviceId } : undefined,
+            echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+          }
+        });
+      } catch (e) {
+        $("status").innerHTML = `<span class="err">Could not open this input: ${e.name} — ${e.message}.
+          If it's "NotReadableError"/"in use", ASIO is locking it.</span>`;
+        return;
+      }
+      $("status").innerHTML = `<span class="ok">Capturing — play a note.</span>`;
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaStreamSource(stream);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      src.connect(analyser);
+      buf = new Float32Array(analyser.fftSize);
+      await listDevices();   // labels now visible after permission
+      loop();
+    }
+
+    function stop() {
+      if (raf) cancelAnimationFrame(raf);
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (ctx) ctx.close();
+      ctx = analyser = stream = null;
+    }
+
+    function loop() {
+      analyser.getFloatTimeDomainData(buf);
+      const freq = autoCorrelate(buf, ctx.sampleRate);
+      if (freq > 0) {
+        const midi = Math.round(12 * Math.log2(freq / 440) + 69);
+        const ref = 440 * Math.pow(2, (midi - 69) / 12);
+        const cents = Math.floor(1200 * Math.log2(freq / ref));
+        $("note").textContent = NOTE[(midi % 12 + 12) % 12];
+        $("freq").textContent = freq.toFixed(1) + " Hz";
+        $("cents").textContent = (cents >= 0 ? "+" : "") + cents + " cents";
+        $("needle").style.left = (50 + Math.max(-50, Math.min(50, cents))) + "%";
+        document.body.className = Math.abs(cents) <= 5 ? "intune" : "offtune";
+      }
+      raf = requestAnimationFrame(loop);
+    }
+
+    // cwilso ACF2+ autocorrelation
+    function autoCorrelate(buf, sampleRate) {
+      let SIZE = buf.length, rms = 0;
+      for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / SIZE);
+      if (rms < 0.01) return -1;
+      let r1 = 0, r2 = SIZE - 1, thres = 0.2;
+      for (let i = 0; i < SIZE / 2; i++) if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+      for (let i = 1; i < SIZE / 2; i++) if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
+      buf = buf.slice(r1, r2); SIZE = buf.length;
+      const c = new Array(SIZE).fill(0);
+      for (let i = 0; i < SIZE; i++) for (let j = 0; j < SIZE - i; j++) c[i] += buf[j] * buf[j + i];
+      let d = 0; while (c[d] > c[d + 1]) d++;
+      let maxval = -1, maxpos = -1;
+      for (let i = d; i < SIZE; i++) if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+      let T0 = maxpos;
+      const x1 = c[T0 - 1], x2 = c[T0], x3 = c[T0 + 1];
+      const a = (x1 + x3 - 2 * x2) / 2, b = (x3 - x1) / 2;
+      if (a) T0 = T0 - b / (2 * a);
+      return sampleRate / T0;
+    }
+
+    $("start").onclick = start;
+    // Prime permission so device labels populate.
+    navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(s => { s.getTracks().forEach(t => t.stop()); return listDevices(); })
+      .catch(() => { $("status").innerHTML = '<span class="err">Mic permission denied — allow it to test.</span>'; });
+  </script>
+</body>
+</html>

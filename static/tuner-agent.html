@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tuner Agent</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css?v=7">
+  <style>
+    body { height:100vh; display:flex; flex-direction:column; align-items:center;
+           justify-content:center; gap:16px; }
+    h1 { font-size:13px; letter-spacing:0.2em; color:var(--text-dim); font-weight:500; }
+    select, button { font-family:inherit; background:var(--surface); color:var(--text);
+           border:1px solid var(--border); border-radius:2px; padding:8px 12px; font-size:13px; }
+    #note { font-size:80px; font-weight:700; line-height:1; }
+    #status { font-size:12px; color:var(--text-dim); max-width:520px; text-align:center; line-height:1.6; }
+    .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--err); margin-right:6px; }
+    .dot.on { background:var(--ok); }
+    .pill { font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-dim); }
+  </style>
+</head>
+<body>
+  <h1>TUNER · AGENT</h1>
+  <div><span class="dot" id="wsdot"></span><span class="pill" id="wslabel">connecting</span>
+       &nbsp;·&nbsp; <span class="pill" id="modepill">tuner idle</span></div>
+  <div>
+    <select id="device"></select>
+    <button id="start">Start capture</button>
+  </div>
+  <div id="note">—</div>
+  <div id="status">Keep this tab open on the PC. Pick the <b>UMC1820</b> input, press
+    Start once. When the foot controller (S1 long-press) opens the tuner, this feeds
+    the note to the tablet.</div>
+
+  <script>
+    const NOTE = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+    const $ = (id) => document.getElementById(id);
+    let ctx, node, stream, capturing = false;
+    let tunerActive = false, lastSent = 0;
+
+    // --- WebSocket (receive tuner mode, send pitch) ---------------------------
+    let ws = null, backoff = 500;
+    function connectWS() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      ws = new WebSocket(`${proto}://${location.host}/ws`);
+      ws.onopen = () => { $("wsdot").classList.add("on"); $("wslabel").textContent = "connected"; backoff = 500; };
+      ws.onclose = () => { $("wsdot").classList.remove("on"); $("wslabel").textContent = "disconnected";
+        setTimeout(connectWS, backoff); backoff = Math.min(5000, backoff * 2); };
+      ws.onmessage = (ev) => {
+        try {
+          const st = JSON.parse(ev.data);
+          if (st.tuner) {
+            tunerActive = !!st.tuner.active;
+            $("modepill").textContent = tunerActive ? "tuner ON" : "tuner idle";
+          }
+        } catch (e) {}
+      };
+    }
+
+    function sendPitch(note, cents, freq) {
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: "pitch", note, cents, freq }));
+      }
+    }
+
+    // --- Capture + detection --------------------------------------------------
+    async function listDevices(autostart) {
+      const devs = (await navigator.mediaDevices.enumerateDevices())
+        .filter(d => d.kind === "audioinput");
+      const sel = $("device"); sel.innerHTML = "";
+      devs.forEach(d => {
+        const o = document.createElement("option");
+        o.value = d.deviceId; o.textContent = d.label || `input ${d.deviceId.slice(0,6)}`;
+        sel.appendChild(o);
+      });
+      // Prefer the interface if we can spot it.
+      const umc = devs.find(d => /umc|1820|behringer/i.test(d.label));
+      if (umc) sel.value = umc.deviceId;
+      if (autostart && umc) start();
+    }
+
+    async function start() {
+      stop();
+      const deviceId = $("device").value;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { deviceId: deviceId ? { exact: deviceId } : undefined,
+                   echoCancellation:false, noiseSuppression:false, autoGainControl:false }
+        });
+      } catch (e) {
+        $("status").innerHTML = `<span style="color:var(--err)">Couldn't open input: ${e.name}. ${e.message}</span>`;
+        return;
+      }
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      await ctx.audioWorklet.addModule("/static/js/pitch-worklet.js");
+      const srcNode = ctx.createMediaStreamSource(stream);
+      node = new AudioWorkletNode(ctx, "pitch-processor");
+      node.port.onmessage = (e) => onFreq(e.data);
+      srcNode.connect(node).connect(ctx.destination);  // keep in the live graph (silent)
+      capturing = true;
+      $("status").innerHTML = `<span style="color:var(--ok)">Capturing on the audio thread — keeps detecting even when this tab is in the background.</span>`;
+      await listDevices(false);
+    }
+    function stop() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (ctx) ctx.close();
+      ctx = node = stream = null; capturing = false;
+    }
+
+    // Called from the worklet (audio thread) with each detected frequency.
+    function onFreq(freq) {
+      if (!capturing || !(freq > 0)) return;
+      const midi = Math.round(12 * Math.log2(freq / 440) + 69);
+      const ref = 440 * Math.pow(2, (midi - 69) / 12);
+      const cents = Math.floor(1200 * Math.log2(freq / ref));
+      const name = NOTE[(midi % 12 + 12) % 12];
+      $("note").textContent = name;
+      $("note").style.color = Math.abs(cents) <= 5 ? "var(--ok)" : "var(--led)";
+      const now = performance.now();
+      if (tunerActive && now - lastSent > 60) {
+        lastSent = now; sendPitch(name, cents, Math.round(freq * 10) / 10);
+      }
+    }
+
+    $("start").onclick = start;
+    connectWS();
+    navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(s => { s.getTracks().forEach(t => t.stop()); return listDevices(true); })
+      .catch(() => { $("status").innerHTML = '<span style="color:var(--err)">Allow mic access to use the tuner.</span>'; });
+  </script>
+</body>
+</html>

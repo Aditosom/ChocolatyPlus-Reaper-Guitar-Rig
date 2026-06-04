@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Neural · Rig</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css?v=16">
+</head>
+<body>
+  <div class="perf">
+    <header class="app-header">
+      <div class="brand">NEURAL<span class="sep">·</span>RIG</div>
+      <div class="hdr-right">
+        <button class="hdr-btn metro-btn" id="metro-btn" title="Metronome">
+          <svg class="metro-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.5 3 h7 l3 18 h-13 z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <line x1="12" y1="19" x2="15.5" y2="6" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="15.5" cy="6" r="1.7" fill="currentColor"/>
+          </svg>
+        </button>
+        <span class="hdr-bpm" id="hdr-bpm">120<small>BPM</small></span>
+        <span class="hdr-div"></span>
+        <button class="hdr-btn" id="loop-btn">LOOP</button>
+        <button class="hdr-btn" id="wah-btn">WAH</button>
+        <button class="hdr-btn" id="stomp-btn">STOMP</button>
+        <button class="hdr-btn" id="tuner-btn">TUNER</button>
+        <div class="conn" id="conn">
+          <span class="dot"></span>
+          <span id="conn-label">CONNECTING</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="perf-main">
+      <nav class="setup-tabs" id="setup-tabs"></nav>
+
+      <section class="patch-row" id="patch-row"></section>
+
+      <div class="led-row" id="led-row"></div>
+      <div class="switch-row" id="switch-row">
+        <div class="switch-cell">S1</div>
+        <div class="switch-cell">S2</div>
+        <div class="switch-cell">S3</div>
+        <div class="switch-cell">S4</div>
+      </div>
+
+      <!-- What a long-press of each footswitch does -->
+      <div class="hold-row" id="hold-row">
+        <div class="hold-cell"><span class="hold-tag">HOLD</span><span class="hold-fn">TUNER</span></div>
+        <div class="hold-cell"><span class="hold-tag">HOLD</span><span class="hold-fn">STOMP</span></div>
+        <div class="hold-cell" id="hold-loop">
+          <span class="hold-tag">HOLD</span>
+          <span class="hold-fn">LOOP</span>
+          <span class="hold-state" id="hold-loop-state">—</span>
+        </div>
+        <div class="hold-cell" id="hold-wah">
+          <span class="hold-tag">HOLD</span>
+          <span class="hold-fn">WAH</span>
+          <span class="hold-state" id="hold-wah-state">OFF</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="status-strip">
+      <div class="status-line">
+        <span class="label">Active</span><span class="arrow">▸</span>
+        <span class="value" id="st-active">—</span>
+      </div>
+      <div class="status-line">
+        <span class="label">Plugin</span><span class="arrow">▸</span>
+        <span class="value" id="st-plugin">—</span>
+      </div>
+      <div class="status-line">
+        <span class="label">Preset</span><span class="arrow">▸</span>
+        <span class="value" id="st-preset">—</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Tuner overlay (shown when S1 long-press opens the tuner) -->
+  <div class="tuner-overlay" id="tuner-overlay">
+    <div class="tuner-label">TUNER</div>
+    <div class="tuner-note" id="tuner-note">—</div>
+    <div class="tuner-strip">
+      <div class="tuner-center"></div>
+      <div class="tuner-needle" id="tuner-needle"></div>
+    </div>
+    <div class="tuner-cents" id="tuner-cents">listening…</div>
+    <div class="tuner-hint">tap anywhere · or long-press S1 · to exit</div>
+  </div>
+
+  <!-- Stomp Mode overlay (S2 long-press) -->
+  <div class="stomp-overlay" id="stomp-overlay">
+    <div class="stomp-head">
+      <span class="stomp-label">STOMP</span>
+      <span class="stomp-patch" id="stomp-patch">—</span>
+    </div>
+    <div class="stomp-row">
+      <div class="stomp-cell" id="stomp-s1">
+        <div class="sc-name">TAP</div>
+        <div class="sc-val" id="stomp-bpm">120</div>
+        <div class="sc-unit">BPM</div>
+        <div class="sc-sw">S1</div>
+      </div>
+      <!-- The three block cells (S2/S3/S4) are built from the active plugin's
+           blocks, so labels differ per plugin (DRIVE/DELAY/REVERB vs ZUUL/...). -->
+      <div class="stomp-blocks" id="stomp-blocks"></div>
+    </div>
+    <div class="stomp-hint">long-press S2 · or tap here · to exit</div>
+  </div>
+
+  <!-- Metronome / click settings modal (opened from the header metronome button) -->
+  <div class="metro-overlay" id="metro-overlay">
+    <div class="metro-modal">
+      <div class="metro-head">
+        <span class="metro-title">METRONOME</span>
+        <button class="metro-close" id="metro-close" aria-label="Close">×</button>
+      </div>
+      <button class="click-toggle" id="click-toggle">
+        <span class="ct-label">CLICK</span>
+        <span class="ct-state" id="click-state">OFF</span>
+      </button>
+      <div class="click-bpm" id="click-bpm-box">
+        <span class="cb-num" id="click-bpm" title="tap to type">120</span>
+        <input class="cb-input" id="click-bpm-input" type="number" min="40" max="300"
+               inputmode="numeric" />
+        <span class="cb-unit">BPM</span>
+      </div>
+      <div class="metro-adjust">
+        <button class="click-adj" id="click-minus">–</button>
+        <button class="click-tap" id="click-tap">TAP</button>
+        <button class="click-adj" id="click-plus">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loop Mode overlay (S3 long-press) -->
+  <div class="loop-overlay" id="loop-overlay">
+    <div class="loop-head">
+      <span class="loop-label">LOOPER</span>
+      <button class="loop-sync" id="loop-sync">FREE</button>
+    </div>
+    <div class="loop-ring" id="loop-ring">
+      <div class="loop-state" id="loop-state">EMPTY</div>
+    </div>
+    <div class="loop-row">
+      <button class="loop-cell" id="loop-rec">
+        <div class="lc-name">REC ▸ DUB</div><div class="lc-sw">S1</div>
+      </button>
+      <button class="loop-cell" id="loop-play">
+        <div class="lc-name">PLAY / STOP</div><div class="lc-sw">S2</div>
+      </button>
+      <button class="loop-cell" id="loop-reverse">
+        <div class="lc-name">REVERSE</div><div class="lc-sw">S3</div>
+      </button>
+      <button class="loop-cell" id="loop-clear">
+        <div class="lc-name">CLEAR</div><div class="lc-sw">S4</div>
+      </button>
+    </div>
+    <div class="loop-hint">long-press S3 · or tap the backdrop · to exit</div>
+  </div>
+
+  <script src="/static/js/perf.js?v=16"></script>
+</body>
+</html>
