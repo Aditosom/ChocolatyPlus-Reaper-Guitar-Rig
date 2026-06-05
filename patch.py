@@ -10,6 +10,7 @@ crossfade the REAPER tracks; always send the preset PC to the now-active
 plugin; update state; broadcast.
 """
 
+import threading
 import time
 
 import config
@@ -72,8 +73,8 @@ def patch_change(new_patch_index):
     midi_io.send_pc(new_patch["plugin"], new_patch["preset_pc"])
 
     state.set_active_patch_index(new_patch_index)
-    # Reset the wah to this patch's default (off unless the patch is flagged on).
-    _apply_patch_wah(new_patch, broadcast=False)
+    # Swap the expression effect (wah/whacky/off) to this patch's choice.
+    _apply_patch_expr(new_patch, broadcast=False)
     ws.broadcast_state()
     print(f"[patch] active -> S{new_patch_index + 1} "
           f"{new_patch['name']} ({new_patch['plugin']} PC {new_patch['preset_pc']})")
@@ -96,7 +97,7 @@ def activate_setup(setup_id):
     if new_patch["plugin"] != old_plugin:
         _crossfade_to(new_patch["plugin"])
     midi_io.send_pc(new_patch["plugin"], new_patch["preset_pc"])
-    _apply_patch_wah(new_patch, broadcast=False)
+    _apply_patch_expr(new_patch, broadcast=False)
 
     ws.broadcast_state()
     print(f"[patch] setup -> {setup_id} (patch 0: {new_patch['name']})")
@@ -141,7 +142,7 @@ def footswitch(control):
         toggle_stomp()
         return
     if control == config.CC_WAH:          # S4 long-press
-        toggle_wah()
+        toggle_expr_on()
         return
     if control == config.CC_LOOP:         # S3 long-press
         toggle_loop()
@@ -169,29 +170,62 @@ def expression(value):
     midi_io.send_cc("wah", config.EXPRESSION_CC, value, quiet=True)
 
 
-def _set_wah(on, broadcast=True):
-    """Set the universal wah to an absolute on/off state and reflect it to the
-    wah VST (CC: 127 = on, 0 = off)."""
-    state.set_wah_active(on)
-    midi_io.send_cc("wah", config.WAH_TOGGLE_CC, 127 if on else 0)
+def _resolve_expr_type(patch):
+    """Which expression TYPE (wah/whacky) a patch uses: its own 'expr', else the
+    plugin's 'expr_default'. (Legacy 'wah': true is treated as 'wah'.)"""
+    m = patch.get("expr")
+    if m in ("wah", "whacky"):
+        return m
+    if patch.get("wah"):
+        return "wah"
+    return config.PLUGINS.get(patch["plugin"], {}).get("expr_default", "wah")
+
+
+def _apply_expr(broadcast=True):
+    """Reflect the current (type, on) to REAPER: if ON, enable that effect's FX on
+    the WAH track and bypass the other; if OFF, bypass both. The expression pedal
+    (CC 11) then colours whichever is enabled."""
+    active = state.expr_type() if state.expr_on() else None
+    for name, fx in config.WAH_FX.items():
+        osc_out.set_fx_active(config.WAH_TRACK, name == active, fx=fx)
     if broadcast:
         ws.broadcast_state()
 
 
-def _apply_patch_wah(patch, broadcast=True):
-    """On patch load, set the wah to that patch's default: ON if the patch is
-    flagged wah=true in config, otherwise OFF. This is what resets the wah on
-    every patch change."""
-    _set_wah(bool(patch.get("wah")), broadcast=broadcast)
+def _resolve_expr_on(patch):
+    """Whether the expression effect engages when this patch loads. Per-patch
+    'expr_on' flag, default OFF. (Legacy 'wah': true counts as on.)"""
+    if "expr_on" in patch:
+        return bool(patch["expr_on"])
+    return bool(patch.get("wah"))
 
 
-def toggle_wah():
-    """Enable/disable the universal wah (S4 long-press). Sends CC to the wah VST:
-    127 = on, 0 = off."""
-    on = not state.wah_active()
-    _set_wah(on)
-    print(f"[wah] {'ON' if on else 'OFF'}")
+def _apply_patch_expr(patch, broadcast=True):
+    """On patch load, reset the expression effect to THIS patch's settings: its
+    TYPE (wah/whacky, or plugin default) and its on/off (off unless the patch's
+    expr_on flag is set). S4 toggles live but a patch switch resets to the flag."""
+    state.set_expr_type(_resolve_expr_type(patch))
+    state.set_expr_on(_resolve_expr_on(patch))
+    _apply_expr(broadcast=broadcast)
+
+
+def toggle_expr_on():
+    """S4 long-press / board: turn the expression effect ON or OFF (engage/bypass).
+    Does NOT change which effect (wah/whacky) — that's the type switch."""
+    on = state.toggle_expr_on()
+    _apply_expr()
+    print(f"[expr] {'ON' if on else 'OFF'} ({state.expr_type()})")
     return on
+
+
+def set_expr_type(t):
+    """Switch the expression effect type wah<->whacky (from the header), and persist
+    it onto the active patch so it sticks."""
+    state.set_expr_type(t)
+    state.set_active_patch_expr(t)
+    _apply_expr()
+    print(f"[expr] type -> {t}")
+    return t
 
 
 # --- Stomp Mode -------------------------------------------------------------
@@ -322,6 +356,7 @@ def toggle_loop():
         _apply_loop_sync(state.loop_sync())
         print("[loop] mode ON")
     else:
+        _cancel_countin()              # drop any pending count-in on exit
         print("[loop] mode OFF (loop keeps playing)")
     ws.broadcast_state()
     return active
@@ -361,15 +396,73 @@ def _loop_tap(idx):
 _REC_NEXT = {"empty": "rec", "rec": "dub", "dub": "play", "play": "dub", "stopped": "dub"}
 
 
-def _loop_rec():
-    nxt = _REC_NEXT.get(state.loop_state(), "dub")
+_countin_token = 0   # bumped to cancel an in-flight count-in
+
+
+def _cancel_countin():
+    global _countin_token
+    _countin_token += 1
+    state.set_loop_countin(0)
+
+
+def _fire_rec(nxt):
     midi_io.send_note("looper", config.LOOPER_NOTES["rec"])
     state.set_loop_state(nxt)
+    state.set_loop_countin(0)
     ws.broadcast_state()
     print(f"[loop] rec -> {nxt}")
 
 
+def _loop_rec():
+    # If counting in, a second S1 cancels it (back to where we were).
+    if state.loop_countin() > 0:
+        _cancel_countin()
+        ws.broadcast_state()
+        return
+    cur = state.loop_state()
+    nxt = _REC_NEXT.get(cur, "dub")
+    # Count-in only when STARTING a record/overdub in sync mode (not mid-record,
+    # not play). empty/play/stopped -> rec/dub is a record start.
+    starting = cur in ("empty", "play", "stopped") and nxt in ("rec", "dub")
+    if state.loop_sync() == "sync" and starting and config.LOOPER_COUNTIN_BEATS > 0:
+        _start_countin(nxt)
+    else:
+        _fire_rec(nxt)
+
+
+def _start_countin(nxt):
+    """Click for N beats, then fire the Super8 record. Runs on a daemon thread; a
+    later loop action bumps the token to cancel it."""
+    global _countin_token
+    _countin_token += 1
+    token = _countin_token
+    beats = config.LOOPER_COUNTIN_BEATS
+    interval = 60.0 / max(40, min(300, state._bpm))
+    # Make the click audible for the count.
+    if not state.click_active():
+        state.set_click_active(True)
+        osc_out.set_track_mute(config.CLICK_TRACK, False)
+
+    def run():
+        for b in range(beats, 0, -1):
+            if token != _countin_token:
+                return                      # cancelled / superseded
+            state.set_loop_countin(b)
+            ws.broadcast_state()
+            time.sleep(interval)
+        if token == _countin_token:
+            _fire_rec(nxt)
+
+    threading.Thread(target=run, daemon=True).start()
+    print(f"[loop] count-in {beats} -> {nxt}")
+
+
 def _loop_play():
+    # Stop/play also cancels a pending count-in.
+    if state.loop_countin() > 0:
+        _cancel_countin()
+        ws.broadcast_state()
+        return
     s = state.loop_state()
     if s in ("rec", "dub", "stopped"):
         nxt = "play"
@@ -396,6 +489,7 @@ def loop_clear():
     """Wipe the loop via Super8's "kill" (delete all), which IS MIDI-assignable —
     assign the kill button to LOOPER_NOTES['clear'] on the Super8 GUI. Falls back
     to re-initing the FX via a REAPER action if one is configured."""
+    _cancel_countin()
     midi_io.send_note("looper", config.LOOPER_NOTES["clear"])
     if config.LOOPER_CLEAR_ACTION:
         osc_out.select_track_exclusive(config.LOOPER_TRACK)
@@ -417,7 +511,7 @@ def startup():
     osc_out.set_initial_volumes(_track_for(patch["plugin"]),
                                 _other_tracks(patch["plugin"]))
     midi_io.send_pc(patch["plugin"], patch["preset_pc"])
-    _apply_patch_wah(patch, broadcast=False)
+    _apply_patch_expr(patch, broadcast=False)
     # Start with the click track OFF (muted) and the project at the default tempo
     # so the BPM readout matches reality from boot.
     state.set_click_active(False)

@@ -33,6 +33,7 @@ FOOTCTRL_MIDI_IN = "LoopBe Internal MIDI"
 PLUGINS = {
     "petrucci": {
         "label": "Petrucci X", "midi_out": "Petrucci-In", "track": 4,
+        "expr_default": "whacky",   # default expression effect for this plugin
         "preset_dir": r"C:\ProgramData\Neural DSP\Archetype Petrucci X",
         "blocks": [
             {"label": "DRIVE",  "field": "overdriveActive"},
@@ -42,6 +43,7 @@ PLUGINS = {
     },
     "mayer": {
         "label": "John Mayer X", "midi_out": "Mayer-In", "track": 5,
+        "expr_default": "wah",
         "preset_dir": r"C:\ProgramData\Neural DSP\Archetype John Mayer X",
         "blocks": [
             {"label": "DRIVE",  "field": "overdriveActive"},
@@ -51,6 +53,7 @@ PLUGINS = {
     },
     "plini": {
         "label": "Plini X", "midi_out": "Plini-In", "track": 6,
+        "expr_default": "whacky",
         "preset_dir": r"C:\ProgramData\Neural DSP\Archetype Plini",
         # Plini (non-X) preset fields differ from the X-series amps: binary-double
         # params named '...ActiveID' (1.0 = engaged).
@@ -62,6 +65,7 @@ PLUGINS = {
     },
     "fortin": {
         "label": "Fortin NTS", "midi_out": "Fortin-In", "track": 7,
+        "expr_default": "whacky",
         "preset_dir": r"C:\ProgramData\Neural DSP\Fortin NTS Suite",
         # Fortin's three onboard pedals (signal order, left→right in the plugin).
         # Fields are doubles in the preset (1.0 = engaged); reader handles that.
@@ -74,9 +78,19 @@ PLUGINS = {
 }
 VALID_PLUGINS = set(PLUGINS)
 
-# Universal wah: a wah VST on a bus after the amps. The expression pedal (CC 11)
-# is forwarded to this port so it colours whatever plugin is live.
+# Expression bus: the WAH track holds two expression FX in series — a wah (NA Wah)
+# and a whammy (Whacky II). The expression pedal (CC 11) is forwarded to Wah-In so
+# whichever is active responds; map CC 11 to the wah position AND the Whacky pitch
+# bar inside each plugin. Per patch we pick which one is active by FX-bypassing the
+# other over OSC (see EXPR / WAH_FX below).
 WAH_MIDI_OUT = "Wah-In"
+
+# The WAH track and the 1-based FX index of each expression pedal on it.
+WAH_TRACK = 8
+WAH_FX = {"wah": 1, "whacky": 2}   # NA Wah = fx 1, Whacky II = fx 2
+# Per-patch expression effect: "wah" | "whacky" | "off" (both bypassed). A patch's
+# own "expr" wins; otherwise the plugin's "expr_default" (above); else "off".
+EXPR_MODES = ["off", "wah", "whacky"]
 
 # --- REAPER OSC ------------------------------------------------------------
 # REAPER's OSC control surface listens here (Preferences -> Control/OSC/web).
@@ -116,6 +130,9 @@ LOOPER_SYNC_VALUE      = 0.5  # normalized value for "project tempo" sync
 # REAPER action (set the looper track's FX offline+online to re-init) over OSC.
 # 0 = disabled (find/confirm the action id on bring-up).
 LOOPER_CLEAR_ACTION = 0
+# Count-in (sync mode only): beats of click before a record/overdub actually starts.
+# 0 disables. Play/stop never count in.
+LOOPER_COUNTIN_BEATS = 3
 
 # CPU optimization: a REAPER track still runs its FX even when MUTED or faded to
 # silence, so all amp sims process all the time by default. To save CPU we bypass

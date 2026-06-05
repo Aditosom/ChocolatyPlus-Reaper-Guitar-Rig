@@ -93,25 +93,55 @@ def stomp_dict():
             "bpm": _bpm}
 
 
-# Universal wah on/off (Python's view of the toggle).
-_wah_active = False
+# Expression pedal: which effect ("wah" | "whacky") and whether it's engaged.
+# The TYPE is per-patch (set in config or switched from the header). The ON/OFF is
+# a board-wide toggle (S4 long-press) and persists across patch changes.
+_expr_type = "wah"
+_expr_on = True
 
 
-def toggle_wah_active():
-    global _wah_active
-    _wah_active = not _wah_active
-    return _wah_active
+def set_expr_type(t):
+    global _expr_type
+    if t in ("wah", "whacky"):
+        _expr_type = t
+    return _expr_type
 
 
-def set_wah_active(on):
-    """Set wah on/off to an absolute state (used on patch change)."""
-    global _wah_active
-    _wah_active = bool(on)
-    return _wah_active
+def expr_type():
+    return _expr_type
 
 
-def wah_active():
-    return _wah_active
+def set_expr_on(on):
+    global _expr_on
+    _expr_on = bool(on)
+    return _expr_on
+
+
+def toggle_expr_on():
+    global _expr_on
+    _expr_on = not _expr_on
+    return _expr_on
+
+
+def expr_on():
+    return _expr_on
+
+
+def expr_dict():
+    return {"type": _expr_type, "on": _expr_on,
+            "active": _expr_type if _expr_on else "off"}
+
+
+def set_active_patch_expr(t):
+    """Persist the expression TYPE (wah/whacky) onto the ACTIVE patch in rig.json
+    (so a switch from the header sticks with that patch)."""
+    if t not in ("wah", "whacky"):
+        return _expr_type
+    with _lock:
+        setup = current_setup()
+        setup["patches"][_active_patch_index]["expr"] = t
+        _write_unlocked()
+    return t
 
 
 # Click track on/off (Python's view; mirrors the REAPER click track's mute).
@@ -140,6 +170,7 @@ _loop_active = False
 _loop_state = "empty"
 _loop_sync = "free"
 _loop_reversed = False
+_loop_countin = 0   # beats remaining in a count-in (0 = not counting in)
 
 
 def toggle_loop_active():
@@ -180,9 +211,19 @@ def loop_reversed():
     return _loop_reversed
 
 
+def set_loop_countin(n):
+    global _loop_countin
+    _loop_countin = int(n)
+
+
+def loop_countin():
+    return _loop_countin
+
+
 def loop_dict():
     return {"active": _loop_active, "state": _loop_state,
-            "sync": _loop_sync, "reversed": _loop_reversed}
+            "sync": _loop_sync, "reversed": _loop_reversed,
+            "countin": _loop_countin}
 
 
 # --- Validation ------------------------------------------------------------
@@ -235,8 +276,13 @@ def validate_rig(rig):
             if not isinstance(pc, int) or isinstance(pc, bool) or not (0 <= pc <= 127):
                 raise ValueError(f"{label} preset_pc must be an int 0-127 "
                                  f"(matches plugin 'PC #n'), got {pc!r}")
-            # Optional per-patch default: engage the universal wah when this patch
-            # loads. Missing -> off.
+            # Optional per-patch expression TYPE: "wah" | "whacky". Missing -> the
+            # plugin's expr_default. (Legacy bool "wah" is tolerated as expr="wah".)
+            if "expr" in p and p["expr"] not in ("wah", "whacky"):
+                raise ValueError(f"{label} expr must be wah/whacky, got {p['expr']!r}")
+            # Optional per-patch flag: engage the expression effect on load.
+            if "expr_on" in p and not isinstance(p["expr_on"], bool):
+                raise ValueError(f"{label} expr_on must be true/false, got {p['expr_on']!r}")
             if "wah" in p and not isinstance(p["wah"], bool):
                 raise ValueError(f"{label} wah must be true/false, got {p['wah']!r}")
 
@@ -433,7 +479,7 @@ def state_dict():
             "stomp": stomp_dict(),
             # Whether the active patch's plugin supports Stomp Mode (has blocks).
             "stomp_supported": bool(config.PLUGINS.get(patches[idx]["plugin"], {}).get("blocks")),
-            "wah": {"active": _wah_active},
+            "expr": expr_dict(),
             "click": click_dict(),
             "loop": loop_dict(),
         }

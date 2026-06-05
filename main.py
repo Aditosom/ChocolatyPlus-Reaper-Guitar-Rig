@@ -133,10 +133,21 @@ async def api_stomp_toggle():
     return JSONResponse(state.state_dict())
 
 
-@app.post("/api/wah/toggle")
-async def api_wah_toggle():
-    """Toggle the universal wah from the UI (same as S4 long-press)."""
-    patch.toggle_wah()
+@app.post("/api/expr/toggle")
+async def api_expr_toggle():
+    """Turn the expression effect ON/OFF (same as S4 long-press). Board-wide; does
+    NOT change wah/whacky."""
+    patch.toggle_expr_on()
+    return JSONResponse(state.state_dict())
+
+
+@app.post("/api/expr/type/{t}")
+async def api_expr_type(t: str):
+    """Switch the expression effect type to wah / whacky (from the header). Persists
+    onto the active patch."""
+    if t not in ("wah", "whacky"):
+        return JSONResponse({"error": "type must be wah/whacky"}, status_code=400)
+    patch.set_expr_type(t)
     return JSONResponse(state.state_dict())
 
 

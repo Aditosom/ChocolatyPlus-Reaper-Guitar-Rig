@@ -60,10 +60,18 @@ const el = {
 
 function toggleTuner() { post("/api/tuner/toggle"); }
 function toggleStomp() { post("/api/stomp/toggle"); }
-function toggleWah() { post("/api/wah/toggle"); }
+// Expression pedal: header button SWITCHES the effect type (wah<->whacky);
+// long-press S4 / tapping the EXPR hold-cell turns it ON/OFF.
+function switchExprType() {
+  const t = state && state.expr && state.expr.type === "wah" ? "whacky" : "wah";
+  post(`/api/expr/type/${t}`);
+}
+function toggleExprOn() { post("/api/expr/toggle"); }
 el.tunerBtn.onclick = toggleTuner;
 el.stompBtn.onclick = toggleStomp;
-el.wahBtn.onclick = toggleWah;
+el.wahBtn.onclick = switchExprType;
+el.holdWah.onclick = toggleExprOn;   // S4 hold-cell = on/off (mirrors the foot)
+el.holdWah.style.cursor = "pointer";
 
 // Click track controls.
 function clickBpm() { return state && state.click ? state.click.bpm : 120; }
@@ -348,8 +356,14 @@ function renderLoop() {
 
   if (l.active) {
     el.loopOverlay.classList.add("show");
-    el.loopState.textContent = LOOP_LABEL[l.state] || "—";
-    el.loopRing.className = "loop-ring " + l.state;
+    if (l.countin > 0) {
+      // Count-in: show the big beat number (3..2..1) in the ring.
+      el.loopState.textContent = l.countin;
+      el.loopRing.className = "loop-ring countin";
+    } else {
+      el.loopState.textContent = LOOP_LABEL[l.state] || "—";
+      el.loopRing.className = "loop-ring " + l.state;
+    }
     el.loopSync.textContent = l.sync === "sync" ? "SYNC" : "FREE";
     el.loopSync.classList.toggle("on", l.sync === "sync");
     el.loopReverse.classList.toggle("on", !!l.reversed);
@@ -382,10 +396,11 @@ function render() {
   renderTuner();
   renderStomp();
   renderLoop();
-  const wahOn = !!(state.wah && state.wah.active);
-  el.wahBtn.classList.toggle("active", wahOn);
-  el.holdWah.classList.toggle("on", wahOn);
-  el.holdWahState.textContent = wahOn ? "ON" : "OFF";
+  const ex = state.expr || { type: "wah", on: false };
+  el.wahBtn.textContent = ex.type.toUpperCase();   // WAH / WHACKY (the chosen effect)
+  el.wahBtn.classList.toggle("active", !!ex.on);   // lit when engaged
+  el.holdWah.classList.toggle("on", !!ex.on);
+  el.holdWahState.textContent = ex.on ? "ON" : "OFF";
 
   if (state.click) {
     const on = !!state.click.active;

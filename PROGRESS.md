@@ -154,7 +154,18 @@ state over WebSocket; clients re-render. Foot and tablet stay in lockstep.
 - **Stomp block toggles** sent to the active plugin: **CC 40 / 41 / 42** = S2 / S3 / S4.
   - Petrucci / Mayer / Plini → DRIVE / DELAY / REVERB
   - Fortin → ZUUL / HEXDRIVE / GRIND
-- **Wah on/off** to the wah VST → **CC 43** (127 = on, 0 = off).
+- **Expression effect** = TYPE (wah/whacky) + ON/OFF, kept separate:
+  - The WAH track (`WAH_TRACK`) holds **NA Wah** (fx 1) + **Whacky II** whammy (fx 2).
+  - **TYPE** is per-patch (`expr` = `wah`/`whacky`, default per plugin via
+    `expr_default`; petrucci/plini/fortin = whacky, mayer = wah). Set in the config
+    builder or switched live from the **header EXPR button** (persists to the patch).
+  - **ON/OFF** resets per patch: each patch has an `expr_on` flag (default off) that
+    decides whether the effect engages on load. **S4 long-press** (or tapping the EXPR
+    hold cell) is a **live override** — but switching patches resets to the new patch's
+    flag (off unless flagged). It does NOT change the type.
+  - We reflect (type, on) to REAPER by FX-bypassing the inactive pedal over OSC
+    (`WAH_FX`); OFF bypasses both. Expression pedal CC 11 → Wah-In drives whichever
+    is active (map CC 11 to the wah position AND the Whacky pitch bar).
 - **Crossfade**: `UNITY_VOL = 0.716` (≈ 0 dB), 30 ms / 6 steps, off = 0.0.
 - **FX bypass**: OSC `/track/N/fx/1/bypass`, **1.0 = active, 0.0 = bypassed**.
 - **Click track** (`CLICK_TRACK`): enable/disable = OSC `/track/N/mute` (1.0 = muted) on the
@@ -167,6 +178,11 @@ state over WebSocket; clients re-render. Foot and tablet stay in lockstep.
   NO feedback. Sync (free/project) = FX param `slider1` over OSC (normalized; project=0.5).
   CLEAR re-inits the FX via a REAPER action (`LOOPER_CLEAR_ACTION`, TBD). Loop is on its own
   track so it bakes the wet signal and keeps playing across patch/bank changes.
+  **Count-in (sync mode only):** starting a record/overdub (S1: empty→rec or play→dub) waits
+  `LOOPER_COUNTIN_BEATS` (3) beats with the click on, showing a 3-2-1 on the tablet, then fires
+  Super8's record (a daemon thread, cancellable by stop/clear/exit). Play never counts in. Loop
+  *length* quantization is Super8's `sync: project` job; for grid-locked *start* use Super8
+  `sync: playback` + transport rolling.
 
 ---
 

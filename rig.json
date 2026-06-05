@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "active_setup_id": "song1",
+  "active_setup_id": "setup7",
   "active_patch_index": 0,
   "setups": [
     {
@@ -12,28 +12,31 @@
           "plugin": "petrucci",
           "preset_pc": 3,
           "preset": "lamhe clean",
-          "wah": false
+          "expr": "wah",
+          "expr_on": false
         },
         {
           "name": "Clean Shimmer",
           "plugin": "petrucci",
           "preset_pc": 4,
           "preset": "lamhe shimmer",
-          "wah": false
+          "expr": "wah",
+          "expr_on": false
         },
         {
           "name": "Solo",
           "plugin": "petrucci",
           "preset_pc": 5,
           "preset": "lamhe solo",
-          "wah": false
+          "expr": "whacky",
+          "expr_on": false
         },
         {
           "name": "Outro Drive",
           "plugin": "mayer",
           "preset_pc": 3,
           "preset": "lamhe outro",
-          "wah": false
+          "expr_on": false
         }
       ]
     },
@@ -45,27 +48,30 @@
           "name": "Clean",
           "plugin": "petrucci",
           "preset_pc": 3,
-          "wah": false
+          "expr": "wah",
+          "expr_on": false
         },
         {
           "name": "Clean Shimmer",
           "plugin": "petrucci",
           "preset_pc": 4,
-          "wah": false
+          "expr": "wah",
+          "expr_on": false
         },
         {
           "name": "Fat rhy",
           "plugin": "petrucci",
           "preset_pc": 6,
           "preset": "kmph rhy",
-          "wah": false
+          "expr_on": false
         },
         {
           "name": "Acoustic",
           "plugin": "petrucci",
           "preset_pc": 2,
           "preset": "Tight Rock Crunch",
-          "wah": false
+          "expr": "wah",
+          "expr_on": false
         }
       ]
     },
@@ -78,26 +84,27 @@
           "plugin": "petrucci",
           "preset_pc": 2,
           "preset": "acoustic A",
-          "wah": false
+          "expr": "wah",
+          "expr_on": false
         },
         {
           "name": "Clean",
           "plugin": "mayer",
           "preset_pc": 1,
-          "wah": false
+          "expr_on": false
         },
         {
           "name": "Cream",
           "plugin": "mayer",
           "preset_pc": 0,
-          "wah": false
+          "expr_on": false
         },
         {
           "name": "Crunch",
           "plugin": "mayer",
           "preset_pc": 2,
           "preset": "Tight Rock Crunch",
-          "wah": false
+          "expr_on": false
         }
       ]
     },
@@ -110,28 +117,29 @@
           "plugin": "petrucci",
           "preset_pc": 7,
           "preset": "Pull Me Under",
-          "wah": false
+          "expr": "wah",
+          "expr_on": false
         },
         {
           "name": "Rhy wide",
           "plugin": "petrucci",
           "preset_pc": 8,
           "preset": "As I Am",
-          "wah": false
+          "expr_on": false
         },
         {
           "name": "Rhy B",
           "plugin": "petrucci",
           "preset_pc": 9,
           "preset": "The Mirror",
-          "wah": false
+          "expr_on": false
         },
         {
           "name": "Lead",
           "plugin": "petrucci",
           "preset_pc": 1,
           "preset": "Leading Star",
-          "wah": false
+          "expr_on": false
         }
       ]
     },
@@ -143,28 +151,29 @@
           "name": "ES intro",
           "plugin": "plini",
           "preset_pc": 0,
-          "wah": false
+          "expr": "wah",
+          "expr_on": false
         },
         {
           "name": "ES Lead",
           "plugin": "plini",
           "preset_pc": 1,
-          "wah": false,
-          "preset": "Electric Sunrise - Lead"
+          "preset": "Electric Sunrise - Lead",
+          "expr_on": false
         },
         {
           "name": "ES Riff",
           "plugin": "plini",
           "preset_pc": 2,
-          "wah": false,
-          "preset": "Electric Sunrise - Riff"
+          "preset": "Electric Sunrise - Riff",
+          "expr_on": false
         },
         {
           "name": "ES Solo",
           "plugin": "plini",
           "preset_pc": 3,
-          "wah": false,
-          "preset": "Electric Sunrise - Solo"
+          "preset": "Electric Sunrise - Solo",
+          "expr_on": false
         }
       ]
     },
@@ -176,29 +185,30 @@
           "name": "SF Intro Lead",
           "plugin": "plini",
           "preset_pc": 6,
-          "wah": false,
-          "preset": "Selenium Forest - Intro Lead"
+          "preset": "Selenium Forest - Intro Lead",
+          "expr_on": false
         },
         {
           "name": "SF Big Lead",
           "plugin": "plini",
           "preset_pc": 4,
-          "wah": false,
-          "preset": "Selenium Forest - Big Lead"
+          "preset": "Selenium Forest - Big Lead",
+          "expr_on": false
         },
         {
           "name": "SF Clean",
           "plugin": "plini",
           "preset_pc": 5,
-          "wah": false,
-          "preset": "Selenium Forest - Clean"
+          "preset": "Selenium Forest - Clean",
+          "expr": "wah",
+          "expr_on": false
         },
         {
           "name": "SF Riff",
           "plugin": "plini",
           "preset_pc": 7,
-          "wah": false,
-          "preset": "Selenium Forest - Riff"
+          "preset": "Selenium Forest - Riff",
+          "expr_on": false
         }
       ]
     },
@@ -210,28 +220,29 @@
           "name": "Redneck",
           "plugin": "fortin",
           "preset_pc": 0,
-          "wah": false
+          "expr": "whacky",
+          "expr_on": false
         },
         {
           "name": "Chug KILL",
           "plugin": "fortin",
           "preset_pc": 2,
-          "wah": false,
-          "preset": "Ola - Standard Chuggness KILL"
+          "preset": "Ola - Standard Chuggness KILL",
+          "expr_on": false
         },
         {
           "name": "Heavy Rhy",
           "plugin": "fortin",
           "preset_pc": 5,
-          "wah": false,
-          "preset": "Teemu Mantysaari - HeavyRhythm"
+          "preset": "Teemu Mantysaari - HeavyRhythm",
+          "expr_on": false
         },
         {
           "name": "Solo?",
           "plugin": "fortin",
           "preset_pc": 3,
-          "wah": false,
-          "preset": "Teemu Mantysaari - Solo"
+          "preset": "Teemu Mantysaari - Solo",
+          "expr_on": false
         }
       ]
     }

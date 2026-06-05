@@ -16,6 +16,8 @@ const PLUGINS = [
   { value: "fortin", label: "Fortin NTS" },
 ];
 const PLUGIN_LABEL = Object.fromEntries(PLUGINS.map(p => [p.value, p.label]));
+// Per-plugin default expression effect (mirrors config.py expr_default).
+const EXPR_DEFAULTS = { petrucci: "whacky", mayer: "wah", plini: "whacky", fortin: "whacky" };
 
 let rig = null;                 // working copy { ..., setups, library }
 let scanned = Object.fromEntries(PLUGINS.map(p => [p.value, []]));   // {name, category}[] from disk
@@ -248,17 +250,37 @@ function patchRow(setup, patch, pi) {
   pcTag.className = "pc-tag pc-readout";
   pcTag.textContent = `PC ${patch.preset_pc}`;
 
-  // Per-patch wah default: engage the universal wah when this patch loads
-  // (otherwise the wah resets to off on every patch change).
-  const wahBtn = document.createElement("button");
-  wahBtn.type = "button";
-  wahBtn.title = "Engage the wah automatically when this patch loads";
-  function paintWah() {
-    wahBtn.className = "wah-toggle" + (patch.wah ? " on" : "");
-    wahBtn.textContent = patch.wah ? "WAH ON" : "WAH OFF";
+  // Per-patch expression: the TYPE (wah/whacky) + whether it ENGAGES on load.
+  // Type until set shows the plugin default (prefixed with •). The on-flag defaults
+  // off — when off, the expression resets to off each time this patch loads.
+  const exprCell = document.createElement("div");
+  exprCell.className = "expr-cell";
+
+  const exprBtn = document.createElement("button");
+  exprBtn.type = "button";
+  exprBtn.title = "Expression effect for this patch (wah / whacky)";
+  const effExpr = () => patch.expr || EXPR_DEFAULTS[patch.plugin] || "wah";
+  function paintExpr() {
+    exprBtn.className = "wah-toggle on";
+    exprBtn.textContent = (patch.expr ? "" : "• ") + effExpr().toUpperCase();
   }
-  paintWah();
-  wahBtn.onclick = () => { patch.wah = !patch.wah; paintWah(); markDirty(); };
+  paintExpr();
+  exprBtn.onclick = () => {
+    patch.expr = effExpr() === "wah" ? "whacky" : "wah";
+    paintExpr(); markDirty();
+  };
+
+  const exprOnBtn = document.createElement("button");
+  exprOnBtn.type = "button";
+  exprOnBtn.title = "Engage the expression effect when this patch loads";
+  function paintOn() {
+    exprOnBtn.className = "wah-toggle" + (patch.expr_on ? " on" : "");
+    exprOnBtn.textContent = patch.expr_on ? "ON" : "OFF";
+  }
+  paintOn();
+  exprOnBtn.onclick = () => { patch.expr_on = !patch.expr_on; paintOn(); markDirty(); };
+
+  exprCell.append(exprBtn, exprOnBtn);
 
   // Reorder this patch among S1..S4.
   const moves = document.createElement("div");
@@ -269,7 +291,7 @@ function patchRow(setup, patch, pi) {
   down.disabled = pi === setup.patches.length - 1;
   moves.append(up, down);
 
-  row.append(tag, name, plugin, presetSel, pcTag, wahBtn, moves);
+  row.append(tag, name, plugin, presetSel, pcTag, exprCell, moves);
   return row;
 }
 
@@ -302,7 +324,7 @@ function addSetup() {
   while (ids.has(id)) { n++; id = `setup${n}`; }
   rig.setups.push({
     id, name: `Setup ${n}`,
-    patches: [0, 1, 2, 3].map(() => ({ name: "", plugin: "petrucci", preset_pc: 0, wah: false })),
+    patches: [0, 1, 2, 3].map(() => ({ name: "", plugin: "petrucci", preset_pc: 0 })),
   });
   markDirty(); render();
 }
@@ -313,7 +335,9 @@ async function save() {
   for (const s of rig.setups)
     for (const p of s.patches) {
       if (!Number.isInteger(p.preset_pc)) p.preset_pc = 0;
-      p.wah = !!p.wah;
+      if (p.expr && !["wah", "whacky"].includes(p.expr)) delete p.expr;
+      p.expr_on = !!p.expr_on;
+      delete p.wah;   // legacy flag, superseded by expr/expr_on
     }
   for (const plug of PLUGINS)
     rig.library[plug.value] = (rig.library[plug.value] || []).filter(e => e.preset);

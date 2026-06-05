@@ -34,10 +34,16 @@ You're live.
 |--------|-----|-------------------|
 | **S1** | Patch 1 | **Tuner** (mutes all, shows tuner) |
 | **S2** | Patch 2 | **Stomp Mode** |
-| **S3** | Patch 3 | — |
-| **S4** | Patch 4 | **Wah** on/off |
+| **S3** | Patch 3 | **Loop Mode** |
+| **S4** | Patch 4 | **Expression** on/off |
 
-- **Expression pedal** sweeps the **wah** (universal — works on whatever amp is live).
+- **Expression pedal** drives the active effect — either the **wah** or the **Whacky** whammy.
+- **Which effect (wah ↔ whacky):** chosen per patch. Defaults: Petrucci/Plini/Fortin →
+  **whacky**, Mayer → **wah**. Switch it live with the header **EXPR** button, or set the
+  default per patch on the **/config** page (the per-patch EXPR button; `•` = plugin default).
+- **On/off:** each patch loads with the effect **off** unless its **ON** flag is set on
+  **/config**. **Long-press S4** (or tap the EXPR hold-cell) toggles it live — but switching
+  patches resets it to that patch's flag. (Independent of which effect is selected.)
 - **Tuner:** hold S1 (or tap the board's TUNER button). Short-tap **any** switch to exit.
 - **Stomp Mode:** hold S2. Then **S1 = tap tempo**, and **S2/S3/S4 toggle the amp's
   three blocks**. Labels are per amp:
@@ -45,6 +51,13 @@ You're live.
   - Fortin → **ZUUL (gate) · HEXDRIVE (drive) · GRIND (boost)**
   - Hold S2 again (or tap the overlay) to exit. The block LEDs reflect each patch's
     real saved pedal states.
+- **Loop Mode (Super8):** hold S3. Then **S1 = REC ▸ DUB ▸ PLAY**, **S2 = PLAY/STOP**,
+  **S3 = REVERSE**, **S4 = CLEAR**. The status ring is red (recording) / amber (overdub) /
+  green (playing). Toggle **FREE ⟷ SYNC** in the overlay.
+  - **SYNC mode** locks loops to the project tempo and adds a **3-beat count-in** (with the
+    click) before a record/overdub — a 3‑2‑1 shows on the ring, then it records. Playback never
+    counts in. (FREE mode records immediately, first loop sets the length.) Hold S3 again to
+    exit — the loop keeps playing while you switch patches/banks.
 
 ---
 

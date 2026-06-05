@@ -804,9 +804,11 @@ input:focus, select:focus {
 
 /* Builder patch row: S# | name | plugin | preset-from-library | PC | move */
 .patch-edit-row.builder {
-  grid-template-columns: 32px 1fr 150px 1.4fr 64px 92px auto;
+  grid-template-columns: 32px 1fr 150px 1.4fr 64px 150px auto;
 }
-/* Per-patch wah default toggle (config builder). */
+/* Per-patch expression controls (config builder): type + on toggles. */
+.expr-cell { display: flex; gap: var(--s1); }
+.expr-cell .wah-toggle { flex: 1; text-align: center; }
 .wah-toggle {
   padding: var(--s1) var(--s2);
   font-size: 11px;
@@ -908,6 +910,8 @@ input:focus, select:focus {
 .loop-ring.stopped { border-color: var(--border-lit); }
 .loop-ring.stopped .loop-state { color: var(--text-dim); }
 .loop-ring.empty   { border-color: var(--border); }
+.loop-ring.countin { border-color: var(--led); box-shadow: 0 0 50px var(--led-glow); }
+.loop-ring.countin .loop-state { color: var(--led); font-size: 96px; }
 @keyframes looppulse { 0%,100% { box-shadow: 0 0 40px var(--err); } 50% { box-shadow: 0 0 14px var(--err); } }
 
 .loop-row {
